@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@*com.miui.securitycenter:id/game_content_layout"
+    android:background="@*com.miui.securitycenter:drawable/shape_global_turbo_bg"
+    android:paddingBottom="4.0dp"
+    android:layout_width="285.0dp"
+    android:layout_height="match_parent">
+    <LinearLayout
+        android:orientation="vertical"
+        android:id="@*com.miui.securitycenter:id/main_view"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+            <ImageView
+                android:id="@*com.miui.securitycenter:id/logo"
+                android:layout_width="120.0dp"
+                android:layout_height="28.0dp"
+                android:src="@*com.miui.securitycenter:drawable/gtb_logo" />
+            <LinearLayout
+                android:orientation="horizontal"
+                android:id="@*com.miui.securitycenter:id/game_bird_panel"
+                android:visibility="gone"
+                android:layout_width="0.0dp"
+                android:layout_height="0.0dp" />
+        </FrameLayout>
+        <com.miui.gamebooster.windowmanager.GbNestedScrollView
+            android:id="@*com.miui.securitycenter:id/gtp_vp"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent">
+            <LinearLayout
+                android:orientation="vertical"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent">
+                <include
+                    android:id="@*com.miui.securitycenter:id/pinned_function"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    layout="@*com.miui.securitycenter:layout/gtb_function_pinned" />
+                <com.miui.gamebooster.windowmanager.newbox.VerticalRecyclerView
+                    android:id="@*com.miui.securitycenter:id/rv_function"
+                    android:scrollbars="none"
+                    android:clipChildren="false"
+                    android:clipToPadding="false"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2.0dp"
+                    android:overScrollMode="never"
+                    android:importantForAccessibility="no"
+                    android:nestedScrollingEnabled="true"
+                    android:scrollIndicators="none" />
+                <FrameLayout
+                    android:id="@*com.miui.securitycenter:id/fl_line_panel"
+                    android:layout_width="match_parent"
+                    android:layout_height="@*com.miui.securitycenter:dimen/view_dimen_56">
+                    <ImageView
+                        android:gravity="center"
+                        android:layout_gravity="center"
+                        android:id="@*com.miui.securitycenter:id/indicator"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:src="@*com.miui.securitycenter:drawable/shape_ngb_header_line"
+                        android:contentDescription="@null" />
+                </FrameLayout>
+                <miuix.recyclerview.widget.RecyclerView
+                    android:id="@*com.miui.securitycenter:id/rv_information"
+                    android:paddingTop="@*com.miui.securitycenter:dimen/view_dimen_1"
+                    android:scrollbars="none"
+                    android:clipChildren="false"
+                    android:clipToPadding="false"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:overScrollMode="never"
+                    android:importantForAccessibility="no"
+                    android:paddingStart="@*com.miui.securitycenter:dimen/view_dimen_40"
+                    android:paddingEnd="@*com.miui.securitycenter:dimen/view_dimen_40"
+                    android:nestedScrollingEnabled="true"
+                    android:scrollIndicators="none" />
+            </LinearLayout>
+        </com.miui.gamebooster.windowmanager.GbNestedScrollView>
+    </LinearLayout>
+    <FrameLayout
+        android:id="@*com.miui.securitycenter:id/second_view"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+    <FrameLayout
+        android:id="@*com.miui.securitycenter:id/third_view"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+</FrameLayout>

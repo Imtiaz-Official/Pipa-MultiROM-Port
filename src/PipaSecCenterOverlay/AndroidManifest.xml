@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.pipa.seccenter.overlay"
+    android:versionCode="1"
+    android:versionName="1.0">
+    <uses-sdk android:minSdkVersion="34" android:targetSdkVersion="36" />
+    <application android:hasCode="false" android:extractNativeLibs="false" />
+    <overlay
+        android:targetPackage="com.miui.securitycenter"
+        android:isStatic="true"
+        android:priority="999" />
+</manifest>

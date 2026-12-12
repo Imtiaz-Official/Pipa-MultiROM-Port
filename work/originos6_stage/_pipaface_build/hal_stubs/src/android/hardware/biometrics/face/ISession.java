@@ -1,0 +1,32 @@
+package android.hardware.biometrics.face;
+import android.hardware.biometrics.common.*;
+import android.hardware.common.NativeHandle;
+import android.hardware.keymaster.HardwareAuthToken;
+import android.os.*;
+public interface ISession extends IInterface {
+    void generateChallenge() throws RemoteException;
+    void revokeChallenge(long challenge) throws RemoteException;
+    EnrollmentStageConfig[] getEnrollmentConfig(byte enrollmentType) throws RemoteException;
+    ICancellationSignal enroll(HardwareAuthToken hat, byte enrollmentType, byte[] features, NativeHandle previewSurface) throws RemoteException;
+    ICancellationSignal authenticate(long operationId) throws RemoteException;
+    ICancellationSignal detectInteraction() throws RemoteException;
+    void enumerateEnrollments() throws RemoteException;
+    void removeEnrollments(int[] enrollmentIds) throws RemoteException;
+    void getFeatures() throws RemoteException;
+    void setFeature(HardwareAuthToken hat, byte feature, boolean enabled) throws RemoteException;
+    void getAuthenticatorId() throws RemoteException;
+    void invalidateAuthenticatorId() throws RemoteException;
+    void resetLockout(HardwareAuthToken hat) throws RemoteException;
+    void close() throws RemoteException;
+    ICancellationSignal authenticateWithContext(long operationId, OperationContext context) throws RemoteException;
+    ICancellationSignal enrollWithContext(HardwareAuthToken hat, byte enrollmentType, byte[] features, NativeHandle previewSurface, OperationContext context) throws RemoteException;
+    ICancellationSignal detectInteractionWithContext(OperationContext context) throws RemoteException;
+    void onContextChanged(OperationContext context) throws RemoteException;
+    ICancellationSignal enrollWithOptions(FaceEnrollOptions options) throws RemoteException;
+    int getInterfaceVersion() throws RemoteException;
+    String getInterfaceHash() throws RemoteException;
+    abstract class Stub extends Binder implements ISession {
+        public Stub() {}
+        @Override public IBinder asBinder() { return this; }
+    }
+}
