@@ -34,7 +34,6 @@ work/originos6_stage/_smali/services/smali/*
 !work/originos6_stage/_smali/services/smali/com/
 work/originos6_stage/_smali/services/smali/com/*
 !work/originos6_stage/_smali/services/smali/com/pipa/
-work/originos6_stage/_smali/services/smali/com/pipa/hal/PipaHalBridge.smali
 
 # Binaries, compiled artifacts, keys, & Python caches
 *.zip
