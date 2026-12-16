@@ -4,9 +4,19 @@ Use this playbook whenever porting a new ROM to **Xiaomi Pad 6 (`pipa`)** in thi
 
 ---
 
-## 1. Installed Local Toolchain (`tools/` & REA)
+## 1. Fresh-Clone Toolchain Setup (`tools/` & Python Deps)
 
-All tools are installed locally on Windows and verified via `python scripts/common/check_toolchain.py`:
+> Note: Third-party binaries in `tools/` and base firmware in `hos3pad6/` are **excluded from Git** via `.gitignore`. When starting from a fresh clone, install the dependencies below and verify with `python scripts/common/check_toolchain.py`:
+
+```powershell
+# 1. Required Python packages
+pip install fdt lief lz4 zstandard brotli protobuf pycryptodome
+
+# 2. Generate signing keystore if rebuilding overlays/APKs (optional for pure partition swaps)
+keytool -genkeypair -v -keystore work/extras/pipa_release.jks -alias pipakey -keyalg RSA -keysize 2048 -validity 10000 -storepass pipaport123 -keypass pipaport123 -dname "CN=PipaPort,O=Custom,C=US"
+```
+
+Place these binaries in `tools/` (`Android SDK Build-Tools 36.1.0`, `NDK`, and `JDK 17+` on host):
 
 | Tool | Location | Purpose |
 | :--- | :--- | :--- |

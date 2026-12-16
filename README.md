@@ -92,8 +92,29 @@ flowchart LR
 ## Quick Start: Build & Flash
 
 ### Host Prerequisites (Windows)
-- **Python `3.10+`** (verified on `3.14`), **JDK `17+`** (`javac`, `keytool`), **Android SDK Build-Tools `36.1.0`** (`aapt2`, `d8`, `zipalign`, `apksigner`, `android-36/android.jar`).
-- Workspace tools under `tools/`: `tools/erofs/{extract,mkfs,fsck,dump}.erofs.exe`, `tools/jars/{apktool,baksmali-3.0.9,smali-3.0.9}.jar`, `tools/bin/{payload-dumper-go,magiskboot,7za,adb,fastboot}.exe`.
+- **Python `3.10+`** (verified on `3.14`), **JDK `17+`** (`javac`, `keytool`), **Android SDK Build-Tools `36.1.0`** (`aapt2`, `d8`, `zipalign`, `apksigner`, `android-36/android.jar`), and **Android NDK** (`aarch64-linux-android31-clang` for JNI helpers).
+- **Local `tools/` folder** *(gitignored — download once on a fresh clone; see commands below)*: `tools/erofs/{extract,mkfs,fsck,dump}.erofs.exe`, `tools/jars/{apktool,baksmali-3.0.9,smali-3.0.9}.jar`, `tools/bin/{payload-dumper-go,magiskboot,7za,adb,fastboot}.exe`, `tools/bin/avbtool.py`.
+
+<details>
+<summary><b>Fresh-Clone Setup Commands (Python deps, tool layout & keystore)</b></summary>
+
+1. **Install Python dependencies:**
+   ```powershell
+   pip install fdt lief lz4 zstandard brotli protobuf pycryptodome
+   ```
+2. **Populate `tools/` (binary tools are not stored in Git):**
+   - `tools/bin/`: [`payload-dumper-go`](https://github.com/ssut/payload-dumper-go/releases), `7za.exe` ([7-Zip Extra](https://www.7-zip.org/download.html)), `adb.exe` / `fastboot.exe` ([Android Platform Tools](https://developer.android.com/tools/releases/platform-tools)), `magiskboot.exe` ([Magisk](https://github.com/topjohnwu/Magisk/releases)), [`avbtool.py`](https://android.googlesource.com/platform/external/avb/), `apktool.cmd`.
+   - `tools/erofs/`: Windows `erofs-utils` (`extract.erofs.exe`, `mkfs.erofs.exe`, `fsck.erofs.exe`, `dump.erofs.exe` + `cygwin1.dll`).
+   - `tools/jars/`: [`apktool.jar`](https://apktool.org/), [`smali-3.0.9.jar` / `baksmali-3.0.9.jar`](https://github.com/google/smali/releases) *(optional RE: [`jadx`](https://github.com/skylot/jadx/releases) in `tools/jadx/`, [`Ghidra`](https://github.com/NationalSecurityAgency/ghidra/releases) in `tools/ghidra_12.2_PUBLIC/`)*.
+3. **Prepare local firmware & signing key:**
+   - Unpack stock `pipa` base partitions (`vendor`, `odm`, `boot`, `dtbo`, `vbmeta*`, SoC firmware) into `hos3pad6/images/` using `rom_unpack.py`.
+   - Generate a platform-replacement signing key if rebuilding APKs/RROs (`work/extras/pipa_release.jks`):
+     ```powershell
+     keytool -genkeypair -v -keystore work/extras/pipa_release.jks -alias pipakey -keyalg RSA -keysize 2048 -validity 10000 -storepass pipaport123 -keypass pipaport123 -dname "CN=PipaPort,O=Custom,C=US"
+     ```
+4. **Verify everything passes:** `python scripts/common/check_toolchain.py`
+
+</details>
 
 ### Build Pipeline Flow
 
