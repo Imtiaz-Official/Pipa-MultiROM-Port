@@ -6,7 +6,7 @@ Use this playbook whenever porting a new ROM to **Xiaomi Pad 6 (`pipa`)** in thi
 
 ## 1. Installed Local Toolchain (`tools/` & REA)
 
-All tools are installed locally on Windows and verified via `python scripts/check_toolchain.py`:
+All tools are installed locally on Windows and verified via `python scripts/common/check_toolchain.py`:
 
 | Tool | Location | Purpose |
 | :--- | :--- | :--- |
@@ -29,7 +29,7 @@ All tools are installed locally on Windows and verified via `python scripts/chec
 Drop your donor ROM (recovery OTA `.zip`, `payload.bin`, fastboot `.tgz`/`.zip`, `super.img`, or folder of `.img` files) into `work/input/` and run:
 
 ```powershell
-python scripts/rom_unpack.py --input "work/input/<donor_rom.zip_or_dir>" --out "work/donor_images"
+python scripts/common/rom_unpack.py --input "work/input/<donor_rom.zip_or_dir>" --out "work/donor_images"
 ```
 This automatically unpacks archives, dumps `payload.bin`, converts Android sparse images to raw `.img`, splits `super.img` if needed, and outputs clean raw partition images into `work/donor_images/`.
 
@@ -37,7 +37,7 @@ This automatically unpacks archives, dumps `payload.bin`, converts Android spars
 Using `hos3pad6/images` (or another stock `pipa` image folder) as `--base` and `work/donor_images` as `--donor`:
 
 ```powershell
-python scripts/port_pipa.py --base "hos3pad6/images" --donor "work/donor_images" --out "work/output_port"
+python scripts/hyperos3/port_pipa.py --base "hos3pad6/images" --donor "work/donor_images" --out "work/output_port"
 ```
 What `port_pipa.py` performs automatically:
 1. Refuses any hazardous donor `xbl`/`abl`/`tz`/modem/DLKM crossover and copies `pipa`'s 22 bootloader/boot/DTBO/AVB (`flags=3`) + untouched `vendor.img` & `odm.img` images.
@@ -51,7 +51,7 @@ What `port_pipa.py` performs automatically:
 Before flashing to hardware, run the static verifier:
 
 ```powershell
-python scripts/audit_port.py --port-dir "work/output_port"
+python scripts/common/audit_port.py --port-dir "work/output_port"
 ```
 Confirm all checks pass (`PASS`) before flashing.
 

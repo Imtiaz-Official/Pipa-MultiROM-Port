@@ -12,7 +12,7 @@ import xml.etree.ElementTree as ET
 import zipfile
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 TOOLS = ROOT / "tools"
 MKFS_EROFS = TOOLS / "erofs" / "mkfs.erofs.exe"
 FSCK_EROFS = TOOLS / "erofs" / "fsck.erofs.exe"
@@ -1072,7 +1072,7 @@ def install_patched_apps_and_gms(sys_root: Path, prod_root: Path, extras: Path) 
         (extras / "UpSlide.apk", sys_root / "priv-app" / "UpSlide", "UpSlide.apk"),
         (extras / "BBKLauncher2.apk", sys_root / "app" / "BBKLauncher2", "BBKLauncher2.apk"),
         (extras / "VivoAssistant.apk", sys_root / "app" / "VivoAssistant", "VivoAssistant.apk"),
-        (extras / "VivoCalendar.apk", sys_root / "custom" / "app" / "VivoCalendar", "VivoCalendar.apk"),
+        (extras / "VivoDaemonService.apk", sys_root / "app" / "VivoDaemonService", "VivoDaemonService.apk"),
         (extras / "GameCube.apk", sys_root / "app" / "GameCube", "GameCube.apk"),
         (extras / "vivogame.apk", sys_root / "custom" / "app" / "vivogame", "vivogame.apk"),
         (extras / "AiTranslateBase.apk", sys_root / "app" / "AiTranslateBase", "AiTranslateBase.apk"),

@@ -19,7 +19,7 @@ import sys
 from pathlib import Path
 import brotli
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 TOOLS = ROOT / "tools"
 SEVEN_ZIP = TOOLS / "bin" / "7za.exe"
 PAYLOAD_DUMPER = TOOLS / "bin" / "payload-dumper-go.exe"

@@ -8,7 +8,7 @@ import subprocess
 import zipfile
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 APKTOOL = ROOT / "tools" / "jars" / "apktool.jar"
 ZIPALIGN = Path(os.environ["LOCALAPPDATA"]) / "Android" / "Sdk" / "build-tools" / "36.1.0" / "zipalign.exe"
 FW_ORIG = ROOT / "work" / "donor_originos6" / "_fw_chk" / "system" / "system" / "framework"
@@ -108,52 +108,110 @@ def main() -> None:
         "checkPrivilegedPermissionAllowlist(Lcom/android/server/pm/pkg/AndroidPackage;Lcom/android/server/pm/pkg/PackageStateInternal;Lcom/android/server/pm/permission/Permission;)Z",
         "    .locals 1\n\n    const/4 v0, 0x1\n\n    return v0",
     )
-    pmsi_txt = pmsi.read_text(encoding="utf-8")
-    if '"com.vivo.translator"' not in pmsi_txt:
-        old_cam_sig = (
-            '    const-string v5, "com.android.camera"\n\n'
-            '    invoke-virtual {v5, v4}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z\n\n'
-            '    move-result v5\n\n'
-            '    if-eqz v5, :cond_sig_done'
+    def _append_sig_packages(txt: str, var_reg: str, pkg_reg: str, grant_lbl: str, done_lbl: str, label: str) -> tuple[str, bool]:
+        changed = False
+        if '"com.vivo.translator"' not in txt:
+            old_cam = (
+                f'    const-string {var_reg}, "com.android.camera"\n\n'
+                f'    invoke-virtual {{{var_reg}, {pkg_reg}}}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z\n\n'
+                f'    move-result {var_reg}\n\n'
+                f'    if-eqz {var_reg}, :{done_lbl}'
+            )
+            new_cam = (
+                f'    const-string {var_reg}, "com.android.camera"\n\n'
+                f'    invoke-virtual {{{var_reg}, {pkg_reg}}}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z\n\n'
+                f'    move-result {var_reg}\n\n'
+                f'    if-nez {var_reg}, :{grant_lbl}\n\n'
+                f'    const-string {var_reg}, "com.vivo.translator"\n\n'
+                f'    invoke-virtual {{{var_reg}, {pkg_reg}}}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z\n\n'
+                f'    move-result {var_reg}\n\n'
+                f'    if-eqz {var_reg}, :{done_lbl}'
+            )
+            if old_cam not in txt:
+                raise RuntimeError(f"{label} cam block not found")
+            txt = txt.replace(old_cam, new_cam, 1)
+            changed = True
+        extra_pkgs = (
+            "com.vivo.translator.base",
+            "com.bbk.launcher2",
+            "com.vivo.gallery",
+            "com.bbk.calendar",
+            "com.vivo.assistant",
+            "com.pipa.dolby",
+            "com.pipa.facehal",
         )
-        new_cam_sig = (
-            '    const-string v5, "com.android.camera"\n\n'
-            '    invoke-virtual {v5, v4}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z\n\n'
-            '    move-result v5\n\n'
-            '    if-nez v5, :cond_sig_grant\n\n'
-            '    const-string v5, "com.vivo.translator"\n\n'
-            '    invoke-virtual {v5, v4}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z\n\n'
-            '    move-result v5\n\n'
-            '    if-eqz v5, :cond_sig_done'
-        )
-        if old_cam_sig not in pmsi_txt:
-            raise RuntimeError("PermissionManagerServiceImpl.shouldGrantPermissionBySignature cam block not found")
-        pmsi.write_text(pmsi_txt.replace(old_cam_sig, new_cam_sig, 1), encoding="utf-8", newline="\n")
-        print("  [Smali] PermissionManagerServiceImpl.smali :: allowed com.vivo.translator signature permissions")
+        if '"com.bbk.launcher2"' not in txt:
+            trans_tail = (
+                f'    const-string {var_reg}, "com.vivo.translator"\n\n'
+                f'    invoke-virtual {{{var_reg}, {pkg_reg}}}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z\n\n'
+                f'    move-result {var_reg}\n\n'
+                f'    if-eqz {var_reg}, :{done_lbl}'
+            )
+            chain = [
+                f'    const-string {var_reg}, "com.vivo.translator"\n\n'
+                f'    invoke-virtual {{{var_reg}, {pkg_reg}}}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z\n\n'
+                f'    move-result {var_reg}\n\n'
+                f'    if-nez {var_reg}, :{grant_lbl}'
+            ]
+            for i_p, pkg_name in enumerate(extra_pkgs):
+                branch = f"if-eqz {var_reg}, :{done_lbl}" if i_p == len(extra_pkgs) - 1 else f"if-nez {var_reg}, :{grant_lbl}"
+                chain.append(
+                    f'    const-string {var_reg}, "{pkg_name}"\n\n'
+                    f'    invoke-virtual {{{var_reg}, {pkg_reg}}}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z\n\n'
+                    f'    move-result {var_reg}\n\n'
+                    f'    {branch}'
+                )
+            if trans_tail not in txt:
+                raise RuntimeError(f"{label} translator tail not found")
+            txt = txt.replace(trans_tail, "\n\n".join(chain), 1)
+            changed = True
+        if '"com.vivo.daemonService"' not in txt:
+            face_tail = (
+                f'    const-string {var_reg}, "com.pipa.facehal"\n\n'
+                f'    invoke-virtual {{{var_reg}, {pkg_reg}}}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z\n\n'
+                f'    move-result {var_reg}\n\n'
+                f'    if-eqz {var_reg}, :{done_lbl}'
+            )
+            new_daemon_tail = (
+                f'    const-string {var_reg}, "com.pipa.facehal"\n\n'
+                f'    invoke-virtual {{{var_reg}, {pkg_reg}}}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z\n\n'
+                f'    move-result {var_reg}\n\n'
+                f'    if-nez {var_reg}, :{grant_lbl}\n\n'
+                f'    const-string {var_reg}, "com.vivo.daemonService"\n\n'
+                f'    invoke-virtual {{{var_reg}, {pkg_reg}}}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z\n\n'
+                f'    move-result {var_reg}\n\n'
+                f'    if-eqz {var_reg}, :{done_lbl}'
+            )
+            if face_tail not in txt:
+                raise RuntimeError(f"{label} pipa.facehal tail not found")
+            txt = txt.replace(face_tail, new_daemon_tail, 1)
+            changed = True
+        return txt, changed
+
+    pmsi_txt, pmsi_changed = _append_sig_packages(
+        pmsi.read_text(encoding="utf-8"),
+        "v5",
+        "v4",
+        "cond_sig_grant",
+        "cond_sig_done",
+        "PermissionManagerServiceImpl.shouldGrantPermissionBySignature",
+    )
+    if pmsi_changed:
+        pmsi.write_text(pmsi_txt, encoding="utf-8", newline="\n")
+        print("  [Smali] PermissionManagerServiceImpl.smali :: allowed P2/Pipa re-signed APKs signature permissions")
 
     app_id_pol = s / "smali_classes2" / "com" / "android" / "server" / "permission" / "access" / "permission" / "AppIdPermissionPolicy.smali"
-    app_id_txt = app_id_pol.read_text(encoding="utf-8")
-    if '"com.vivo.translator"' not in app_id_txt:
-        old_app_cam = (
-            '    const-string v1, "com.android.camera"\n\n'
-            '    invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z\n\n'
-            '    move-result v1\n\n'
-            '    if-eqz v1, :cond_pipa_sig_done'
-        )
-        new_app_cam = (
-            '    const-string v1, "com.android.camera"\n\n'
-            '    invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z\n\n'
-            '    move-result v1\n\n'
-            '    if-nez v1, :cond_pipa_sig_grant\n\n'
-            '    const-string v1, "com.vivo.translator"\n\n'
-            '    invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z\n\n'
-            '    move-result v1\n\n'
-            '    if-eqz v1, :cond_pipa_sig_done'
-        )
-        if old_app_cam not in app_id_txt:
-            raise RuntimeError("AppIdPermissionPolicy.shouldGrantPermissionBySignature cam block not found")
-        app_id_pol.write_text(app_id_txt.replace(old_app_cam, new_app_cam, 1), encoding="utf-8", newline="\n")
-        print("  [Smali] AppIdPermissionPolicy.smali :: allowed com.vivo.translator signature permissions")
+    app_id_txt, app_id_changed = _append_sig_packages(
+        app_id_pol.read_text(encoding="utf-8"),
+        "v1",
+        "v0",
+        "cond_pipa_sig_grant",
+        "cond_pipa_sig_done",
+        "AppIdPermissionPolicy.shouldGrantPermissionBySignature",
+    )
+    if app_id_changed:
+        app_id_pol.write_text(app_id_txt, encoding="utf-8", newline="\n")
+        print("  [Smali] AppIdPermissionPolicy.smali :: allowed P2/Pipa re-signed APKs signature permissions")
 
     # Bypass DLC ADB lock
     replace_method(
@@ -1413,6 +1471,81 @@ def main() -> None:
         print("  [Smali] AnyMotionDetector.smali :: capped Doze motion wakelock to 10s / 15s")
     else:
         print("  [Smali] AnyMotionDetector.smali :: already capped")
+
+    # 20. Enable vivo.software.nightmode across VivoCommonService, VivoUiModeMgrServiceImpl, VivoAmsImpl, and VivoMultiWindowFeature
+    vs = SMALI_ROOT / "vivo-services"
+    vcs = vs / "smali" / "com" / "vivo" / "services" / "common" / "VivoCommonService.smali"
+    vcs_txt = vcs.read_text(encoding="utf-8")
+    if '"vivo.software.nightmode"' not in vcs_txt:
+        old_vcs = (
+            '    const-string/jumbo v4, "vivo.software.hawkeye"\n\n'
+            '    invoke-virtual {v4, v3}, Ljava/lang/Object;->equals(Ljava/lang/Object;)Z\n\n'
+            '    move-result v4\n\n'
+            '    if-eqz v4, :cond_pipa_feat_next\n\n'
+            '    :cond_pipa_feat_true'
+        )
+        new_vcs = (
+            '    const-string/jumbo v4, "vivo.software.hawkeye"\n\n'
+            '    invoke-virtual {v4, v3}, Ljava/lang/Object;->equals(Ljava/lang/Object;)Z\n\n'
+            '    move-result v4\n\n'
+            '    if-nez v4, :cond_pipa_feat_true\n\n'
+            '    const-string/jumbo v4, "vivo.software.nightmode"\n\n'
+            '    invoke-virtual {v4, v3}, Ljava/lang/Object;->equals(Ljava/lang/Object;)Z\n\n'
+            '    move-result v4\n\n'
+            '    if-eqz v4, :cond_pipa_feat_next\n\n'
+            '    :cond_pipa_feat_true'
+        )
+        if old_vcs not in vcs_txt:
+            raise RuntimeError("VivoCommonService.smali hawkeye anchor not found")
+        vcs.write_text(vcs_txt.replace(old_vcs, new_vcs, 1), encoding="utf-8", newline="\n")
+        print("  [Smali] VivoCommonService.smali :: enabled vivo.software.nightmode")
+    else:
+        print("  [Smali] VivoCommonService.smali :: vivo.software.nightmode already enabled")
+
+    vum = vs / "smali" / "com" / "android" / "server" / "VivoUiModeMgrServiceImpl.smali"
+    vum_txt = vum.read_text(encoding="utf-8")
+    old_vum = (
+        '    const-string/jumbo v1, "vivo.software.nightmode"\n\n'
+        '    invoke-static {v1}, Landroid/util/FtFeature;->isFeatureSupport(Ljava/lang/String;)Z\n\n'
+        '    move-result v1'
+    )
+    new_vum = (
+        '    const-string/jumbo v1, "vivo.software.nightmode"\n\n'
+        '    const/4 v1, 0x1'
+    )
+    if old_vum in vum_txt:
+        vum.write_text(vum_txt.replace(old_vum, new_vum, 1), encoding="utf-8", newline="\n")
+        print("  [Smali] VivoUiModeMgrServiceImpl.smali :: forced isSupportVivoNightMode gate true")
+
+    vams = vs / "smali" / "com" / "android" / "server" / "am" / "VivoAmsImpl.smali"
+    vams_txt = vams.read_text(encoding="utf-8")
+    old_vams = (
+        '    invoke-static {}, Lvivo/app/nightmode/NightModeController;->getInstance()Lvivo/app/nightmode/NightModeController;\n\n'
+        '    move-result-object v0\n\n'
+        '    invoke-virtual {v0}, Lvivo/app/nightmode/NightModeController;->isSupportVivoNightMode()Z\n\n'
+        '    move-result v0'
+    )
+    new_vams = (
+        '    const/4 v0, 0x1'
+    )
+    if old_vams in vams_txt:
+        vams.write_text(vams_txt.replace(old_vams, new_vams, 1), encoding="utf-8", newline="\n")
+        print("  [Smali] VivoAmsImpl.smali :: always populate addVivoNightModeInfo in getVivoCoreSettings")
+
+    vmwf = vs / "smali" / "com" / "android" / "server" / "wm" / "VivoMultiWindowFeature.smali"
+    vmwf_txt = vmwf.read_text(encoding="utf-8")
+    old_vmwf = (
+        '    const-string/jumbo v0, "vivo.software.nightmode"\n\n'
+        '    invoke-static {v0}, Landroid/util/FtFeature;->isFeatureSupport(Ljava/lang/String;)Z\n\n'
+        '    move-result v0'
+    )
+    new_vmwf = (
+        '    const-string/jumbo v0, "vivo.software.nightmode"\n\n'
+        '    const/4 v0, 0x1'
+    )
+    if old_vmwf in vmwf_txt:
+        vmwf.write_text(vmwf_txt.replace(old_vmwf, new_vmwf, 1), encoding="utf-8", newline="\n")
+        print("  [Smali] VivoMultiWindowFeature.smali :: enabled IS_VIVO_SUPPORT_NIGHTMODE_PROPERTY")
 
     rebuild_framework_jar("services.jar")
     rebuild_framework_jar("vivo-services.jar")

@@ -6,6 +6,7 @@ temp_databackup/
 databackup/
 .claude/
 header
+file_contexts
 
 # Keep work/ excluded except custom OriginOS 6 source trees, PipaHalBridge, & builders
 work/*

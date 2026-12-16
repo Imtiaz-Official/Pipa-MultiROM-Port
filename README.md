@@ -4,13 +4,14 @@
 
 **End-to-End Windows Porting Pipeline, HAL Bridges, Custom Mods & Technical Reference for `pipa` (`sm8250`)**
 
-[![Device](https://img.shields.io/badge/Device-Xiaomi%20Pad%206%20(pipa)-1f6feb?style=for-the-badge)](docs/01-PORTING-ARCHITECTURE.md)
+[![Device](https://img.shields.io/badge/Device-Xiaomi%20Pad%206%20(pipa)-1f6feb?style=for-the-badge)](docs/architecture/01-PORTING-ARCHITECTURE.md)
 [![OriginOS](https://img.shields.io/badge/OriginOS%206-Android%2016%20(DPD2345)-0ea5e9?style=for-the-badge)](#2-project-1--vivo-originos-6-dpd2345--android-16)
 [![HyperOS](https://img.shields.io/badge/HyperOS%203-Android%2016%20(sheng)-f97316?style=for-the-badge)](#3-project-2--xiaomi-hyperos-3-sheng_eea--android-16)
 [![ZUI](https://img.shields.io/badge/ZUI%2017-Android%2015%20(TB320FC)-8b5cf6?style=for-the-badge)](#4-project-3--lenovo-zui-17-tb320fc_row--android-15)
+[![ColorOS](https://img.shields.io/badge/ColorOS%2016%2F17-Archived%20Guide-64748b?style=for-the-badge)](docs/coloros-oplus/06-COLOROS-OPLUS16-17-PORT-GUIDE.md)
 [![Kernel](https://img.shields.io/badge/Kernel-4.19.246%20%2B%20KernelSU--Next-10b981?style=for-the-badge)](#1-shared-treble--kernel-compatibility-architecture)
 
-*Three complete Android 15/16 tablet ROM ports built on `pipa`'s untouched API-30 (`FCM Level 5`) vendor and `4.19` kernel.*
+*Three complete Android 15/16 tablet ROM ports (plus archived ColorOS 16/17 engineering guide) built on `pipa`'s untouched API-30 (`FCM Level 5`) vendor and `4.19` kernel.*
 
 [Portfolio](#rom-portfolio-overview) • [Architecture](#1-shared-treble--kernel-compatibility-architecture) • [OriginOS 6](#2-project-1--vivo-originos-6-dpd2345--android-16) • [HyperOS 3](#3-project-2--xiaomi-hyperos-3-sheng_eea--android-16) • [ZUI 17](#4-project-3--lenovo-zui-17-tb320fc_row--android-15) • [Build & Flash](#5-shared-tooling-build--flashing-guide)
 
@@ -19,7 +20,26 @@
 ---
 
 > [!IMPORTANT]
-> **No Firmware Blobs Included:** Proprietary `hos3pad6` / `pipa` base images, donor ROM partitions/APKs, compiled `.apk`/`.jar`/`.so` binaries, TFLite/Megvii weights, and signing keystores are excluded via [`.gitignore`](.gitignore). Supply your own local base and donor dumps to run the builders.
+> **Binary Releases & Git Repo Split:** Proprietary `hos3pad6` / `pipa` base images, donor ROM partitions/APKs, compiled `.apk`/`.jar`/`.so` binaries, TFLite/Megvii weights, and signing keystores are excluded via [`.gitignore`](.gitignore). GitHub hosts all builders, Java/Smali sources, overlays, and guides; full clean `.7z` release archives (typically `5–9 GB` each, exceeding GitHub's `2 GB` asset cap and Telegram's `4 GB` Premium cap) are packaged for **PixelDrain** (`<= 20 GB` single file) with matching SHA-256 checksums.
+
+---
+
+## Repository Structure
+
+```text
+├── scripts/
+│   ├── common/      # check_toolchain.py, rom_unpack.py, rom_inventory.py, audit_port.py
+│   ├── originos6/   # port_pipa_originos6.py, patch_originos6_jars.py
+│   ├── hyperos3/    # port_pipa.py, build_hos3_dsu.py, build_pipa_custom_hos3.ps1, build_seccenter_overlay.ps1
+│   └── zui17/       # port_pipa_zui17.py
+├── docs/
+│   ├── 00-PROJECT-HISTORY-AND-BASES.md
+│   ├── architecture/   # 01-PORTING-ARCHITECTURE.md, 02-PARTITION-PATCH-RECIPE.md, 03-PORTING-PLAYBOOK.md
+│   ├── originos6/      # 04-ORIGINOS6-LIVE-FIXES.md, 05-ORIGINOS6-PROGRESS-AND-NEXT.md
+│   └── coloros-oplus/  # 06-COLOROS-OPLUS16-17-PORT-GUIDE.md (archived ColorOS 16/17 bring-up guide)
+├── src/                # Custom APKs, framework hooks & hardware RRO overlays
+└── work/originos6_stage/  # Tracked Java/C/Smali sources for PipaFaceHal, PipaDolby, PipaHalBridge
+```
 
 ---
 
@@ -27,15 +47,16 @@
 
 | Port Project | Donor Source | Android / SDK | Main Builder(s) | EROFS Repack | Hardware RRO & Custom Modules |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Vivo OriginOS 6** | `DPD2345` (`DPD2345_A_16.2.12.1.W10`) | Android 16 / SDK 36 | `port_pipa_originos6.py`, `patch_originos6_jars.py` | Uncompressed (`-b 4096`) *(avoids `lz4` `-EIO`)* | `PipaOriginHardwareOverlay`, `PipaFaceHal` + `PipaFaceService` (Megvii), `PipaDolby`, `PipaHalBridge`, `MiuiCameraShim`, `PipaEn_*` |
-| **Xiaomi HyperOS 3** | `sheng_eea` (`OS3.0.2.0.WNXEUXM` / `OS3.0.306`) | Android 16 / SDK 36 | `port_pipa.py`, `build_hos3_dsu.py` | Compressed (`-zlz4hc`) | 5 Xiaomi-signed `pipa` SDK-34 RROs, `PipaCustomisation`, `PipaSpoofHooks`, `PipaSettingsOverlay`, `PipaSecCenterOverlay`, `PipaFrameworkOverlay` |
-| **Lenovo ZUI 17** | `TB320FC_ROW` (`ZUI_17.0.356_260601`) | Android 15 / SDK 35 | `port_pipa_zui17.py` | Compressed (`-zlz4hc`) | `PipaZuiHardwareOverlay`, `PipaCustomisation`, `MiuiCamera` + `public.libraries-miuicamera.txt` |
+| **Vivo OriginOS 6** | `DPD2345` (`DPD2345_A_16.2.12.1.W10`) | Android 16 / SDK 36 | `scripts/originos6/port_pipa_originos6.py`, `patch_originos6_jars.py` | Uncompressed (`-b 4096`) *(avoids `lz4` `-EIO`)* | `PipaOriginHardwareOverlay`, `PipaFaceHal` + `PipaFaceService` (Megvii), `PipaDolby`, `PipaHalBridge`, `MiuiCameraShim`, `PipaEn_*` |
+| **Xiaomi HyperOS 3** | `sheng_eea` (`OS3.0.2.0.WNXEUXM` / `OS3.0.306`) | Android 16 / SDK 36 | `scripts/hyperos3/port_pipa.py`, `build_hos3_dsu.py` | Compressed (`-zlz4hc`) | 5 Xiaomi-signed `pipa` SDK-34 RROs, `PipaCustomisation`, `PipaSpoofHooks`, `PipaSettingsOverlay`, `PipaSecCenterOverlay`, `PipaFrameworkOverlay` |
+| **Lenovo ZUI 17** | `TB320FC_ROW` (`ZUI_17.0.356_260601`) | Android 15 / SDK 35 | `scripts/zui17/port_pipa_zui17.py` | Compressed (`-zlz4hc`) | `PipaZuiHardwareOverlay`, `PipaCustomisation`, `MiuiCamera` + `public.libraries-miuicamera.txt` |
+| **ColorOS 16 / 17** *(Archived)* | `OPD2514` (`OPD2514_16.0.10.501`) + OPlus 17 | Android 16 / 17 | Archived in [`docs/coloros-oplus/06-COLOROS-OPLUS16-17-PORT-GUIDE.md`](docs/coloros-oplus/06-COLOROS-OPLUS16-17-PORT-GUIDE.md) | Uncompressed (dropped) | `pipa_netbpfload`, `PipaOplusHardwareOverlay`, `OplusBootReg` bypass, full bring-up + animation analysis |
 
 ---
 
 ## 1. Shared Treble & Kernel Compatibility Architecture
 
-Xiaomi Pad 6 (`pipa`, Qualcomm `sm8250` / `kona`, Model `23043RP34C`) shipped with an **Android 11 / API 30 (`target-level="5"`)** vendor freeze and a non-GKI **Linux 4.19** kernel. Every port in this workspace keeps `pipa`'s `vendor.img`, `odm.img`, `dtbo.img`, `vendor_boot.img`, and all 17 Qualcomm SoC firmware partitions (`xbl`, `abl`, `tz`, `hyp`, `modem`, `dsp`, etc.) 100% untouched, and bridges Android 15/16 upper partitions across four layers (detailed in [`docs/01-PORTING-ARCHITECTURE.md`](docs/01-PORTING-ARCHITECTURE.md)):
+Xiaomi Pad 6 (`pipa`, Qualcomm `sm8250` / `kona`, Model `23043RP34C`) shipped with an **Android 11 / API 30 (`target-level="5"`)** vendor freeze and a non-GKI **Linux 4.19** kernel. Every port in this workspace keeps `pipa`'s `vendor.img`, `odm.img`, `dtbo.img`, `vendor_boot.img`, and all 17 Qualcomm SoC firmware partitions (`xbl`, `abl`, `tz`, `hyp`, `modem`, `dsp`, etc.) 100% untouched, and bridges Android 15/16 upper partitions across four layers (detailed in [`docs/architecture/01-PORTING-ARCHITECTURE.md`](docs/architecture/01-PORTING-ARCHITECTURE.md)):
 
 ```mermaid
 flowchart LR
@@ -59,8 +80,8 @@ flowchart LR
 
 ## 2. Project 1 — Vivo OriginOS 6 (`DPD2345` · Android 16)
 
-**Builders:** [`scripts/port_pipa_originos6.py`](scripts/port_pipa_originos6.py), [`scripts/patch_originos6_jars.py`](scripts/patch_originos6_jars.py)  
-**Docs:** [`docs/04-ORIGINOS6-LIVE-FIXES.md`](docs/04-ORIGINOS6-LIVE-FIXES.md) • [`docs/05-ORIGINOS6-PROGRESS-AND-NEXT.md`](docs/05-ORIGINOS6-PROGRESS-AND-NEXT.md)
+**Builders:** [`scripts/originos6/port_pipa_originos6.py`](scripts/originos6/port_pipa_originos6.py), [`scripts/originos6/patch_originos6_jars.py`](scripts/originos6/patch_originos6_jars.py)  
+**Docs:** [`docs/originos6/04-ORIGINOS6-LIVE-FIXES.md`](docs/originos6/04-ORIGINOS6-LIVE-FIXES.md) • [`docs/originos6/05-ORIGINOS6-PROGRESS-AND-NEXT.md`](docs/originos6/05-ORIGINOS6-PROGRESS-AND-NEXT.md)
 
 ### Status Summary
 > **`✅ Verified`** = verified live on DSU boot (`47768419`) • **`📦 Staged`** = implemented in repo scripts/JARs/APKs, ready for next DSU rebuild
@@ -92,8 +113,8 @@ flowchart LR
 
 ## 3. Project 2 — Xiaomi HyperOS 3 (`sheng_eea` · Android 16)
 
-**Builders:** [`scripts/port_pipa.py`](scripts/port_pipa.py), [`scripts/build_hos3_dsu.py`](scripts/build_hos3_dsu.py), [`scripts/build_pipa_custom_hos3.ps1`](scripts/build_pipa_custom_hos3.ps1), [`scripts/build_seccenter_overlay.ps1`](scripts/build_seccenter_overlay.ps1)  
-**Docs:** [`docs/01-PORTING-ARCHITECTURE.md`](docs/01-PORTING-ARCHITECTURE.md) • [`docs/02-PARTITION-PATCH-RECIPE.md`](docs/02-PARTITION-PATCH-RECIPE.md) • [`docs/03-PORTING-PLAYBOOK.md`](docs/03-PORTING-PLAYBOOK.md)
+**Builders:** [`scripts/hyperos3/port_pipa.py`](scripts/hyperos3/port_pipa.py), [`scripts/hyperos3/build_hos3_dsu.py`](scripts/hyperos3/build_hos3_dsu.py), [`scripts/hyperos3/build_pipa_custom_hos3.ps1`](scripts/hyperos3/build_pipa_custom_hos3.ps1), [`scripts/hyperos3/build_seccenter_overlay.ps1`](scripts/hyperos3/build_seccenter_overlay.ps1)  
+**Docs:** [`docs/architecture/01-PORTING-ARCHITECTURE.md`](docs/architecture/01-PORTING-ARCHITECTURE.md) • [`docs/architecture/02-PARTITION-PATCH-RECIPE.md`](docs/architecture/02-PARTITION-PATCH-RECIPE.md) • [`docs/architecture/03-PORTING-PLAYBOOK.md`](docs/architecture/03-PORTING-PLAYBOOK.md)
 
 Ports **Xiaomi Pad 6S Pro 12.4 (`sheng_eea`)** HyperOS 3 (`OS3.0.2.0.WNXEUXM` / `OS3.0.306`, Android 16 / SDK 36) onto `pipa`:
 
@@ -117,7 +138,7 @@ Ports **Xiaomi Pad 6S Pro 12.4 (`sheng_eea`)** HyperOS 3 (`OS3.0.2.0.WNXEUXM` / 
 
 ## 4. Project 3 — Lenovo ZUI 17 (`TB320FC_ROW` · Android 15)
 
-**Builder:** [`scripts/port_pipa_zui17.py`](scripts/port_pipa_zui17.py)  
+**Builder:** [`scripts/zui17/port_pipa_zui17.py`](scripts/zui17/port_pipa_zui17.py)  
 **Hardware Overlay:** [`src/PipaZuiHardwareOverlay/`](src/PipaZuiHardwareOverlay/)
 
 Ports **Lenovo Tab (`TB320FC_ROW`) ZUI `17.0.356_260601` (Android 15 / SDK 35)** onto `pipa`:
@@ -135,25 +156,27 @@ Ports **Lenovo Tab (`TB320FC_ROW`) ZUI `17.0.356_260601` (Android 15 / SDK 35)**
 - **Python `3.10+`** (tested on `3.14`), **JDK 17+** (`javac`, `keytool`), and **Android SDK Build-Tools `36.1.0`** (`aapt2.exe`, `d8.bat`, `zipalign.exe`, `apksigner.bat`, `android-36/android.jar`).
 - Local utilities under `tools/`: `tools/erofs/{extract,mkfs,fsck}.erofs.exe`, `tools/jars/apktool.jar`, `tools/bin/{payload-dumper-go,magiskboot,7za,adb,fastboot}.exe`.
 
-### Shared CLI Tools (`scripts/`)
-- **Verify toolchain:** `python scripts/check_toolchain.py`
-- **Unpack any donor ROM** (OTA `.zip`, `payload.bin`, `.new.dat.br`, `super.img`, sparse `.img`): `python scripts/rom_unpack.py --input "<rom>" --out "work/donor_images"`
-- **Inventory removable donor apps:** `python scripts/rom_inventory.py --images "work/donor_images"`
-- **Pre-flash static port audit** (VINTF, AVB `flags=3`, SELinux contexts, overlays, `build.prop`): `python scripts/audit_port.py --port-dir "work/output_port_originos6"` *(or `work/output_port`)*
+### Shared CLI Tools (`scripts/common/`)
+- **Verify toolchain:** `python scripts/common/check_toolchain.py`
+- **Unpack any donor ROM** (OTA `.zip`, `payload.bin`, `.new.dat.br`, `super.img`, sparse `.img`): `python scripts/common/rom_unpack.py --input "<rom>" --out "work/donor_images"`
+- **Inventory removable donor apps:** `python scripts/common/rom_inventory.py --images "work/donor_images"`
+- **Pre-flash static port audit** (VINTF, AVB `flags=3`, SELinux contexts, overlays, `build.prop`): `python scripts/common/audit_port.py --port-dir "work/output_port_originos6"` *(or `work/output_port`)*
 
-### Building Each Port
+### Building Clean Release Ports
+
+> Omit `--debug-adb` when packaging public releases so `ro.adb.secure=1` remains enforced and `/product/etc/init/pipa_debug_adb.rc` is excluded.
 
 ```powershell
 # 1. OriginOS 6: rebuild framework JARs, then pack DSU (32 GB userdata recommended, no --trim-dsu) + fastbootd output
-python scripts/patch_originos6_jars.py
-python scripts/port_pipa_originos6.py --dsu-zip "work/dsu_port_originos6.zip" --debug-adb
+python scripts/originos6/patch_originos6_jars.py
+python scripts/originos6/port_pipa_originos6.py --dsu-zip "work/dsu_port_originos6.zip"
 
 # 2. HyperOS 3: pack base port, then build customized DSU (PipaCustomisation, PipaSecCenterOverlay, KSU-Next)
-python scripts/port_pipa.py --base "hos3pad6/images" --donor "work/donor_images" --out "work/output_port"
-python scripts/build_hos3_dsu.py
+python scripts/hyperos3/port_pipa.py --base "hos3pad6/images" --donor "work/donor_images" --out "work/output_port"
+python scripts/hyperos3/build_hos3_dsu.py
 
 # 3. Lenovo ZUI 17: pack DSU + fastbootd output
-python scripts/port_pipa_zui17.py --dsu-zip "work/dsu_port_zui17.zip" --debug-adb
+python scripts/zui17/port_pipa_zui17.py --dsu-zip "work/dsu_port_zui17.zip"
 ```
 
 ### Flashing Options
@@ -170,9 +193,11 @@ python scripts/port_pipa_zui17.py --dsu-zip "work/dsu_port_zui17.zip" --debug-ad
 
 | Document | Contents |
 | :--- | :--- |
-| [`docs/01-PORTING-ARCHITECTURE.md`](docs/01-PORTING-ARCHITECTURE.md) | Base vs donor layering & the 4 Treble/kernel compatibility bridges |
-| [`docs/02-PARTITION-PATCH-RECIPE.md`](docs/02-PARTITION-PATCH-RECIPE.md) | Partition disposition table, RRO swaps, `pipa.xml`, `display_id_*.xml`, & EROFS rules |
-| [`docs/03-PORTING-PLAYBOOK.md`](docs/03-PORTING-PLAYBOOK.md) | Toolchain inventory, 3-step porting workflow, & bootloop troubleshooting matrix |
-| [`docs/04-ORIGINOS6-LIVE-FIXES.md`](docs/04-ORIGINOS6-LIVE-FIXES.md) | Initial Dec 9 OriginOS 6 live bring-up analysis |
-| [`docs/05-ORIGINOS6-PROGRESS-AND-NEXT.md`](docs/05-ORIGINOS6-PROGRESS-AND-NEXT.md) | Active Dec 12 OriginOS 6 tracker (live telemetry, staged P1/P2/144Hz/sleep fixes, TODOs) |
+| [`docs/00-PROJECT-HISTORY-AND-BASES.md`](docs/00-PROJECT-HISTORY-AND-BASES.md) | Master summary of all 4 ROM families, `hos3pad6` / `4.19.246` / `5.10.404R` bases, OneUI `boot_2.img` comparison & release rules |
+| [`docs/architecture/01-PORTING-ARCHITECTURE.md`](docs/architecture/01-PORTING-ARCHITECTURE.md) | Base vs donor layering & the 4 Treble/kernel compatibility bridges |
+| [`docs/architecture/02-PARTITION-PATCH-RECIPE.md`](docs/architecture/02-PARTITION-PATCH-RECIPE.md) | Partition disposition table, RRO swaps, `pipa.xml`, `display_id_*.xml`, & EROFS rules |
+| [`docs/architecture/03-PORTING-PLAYBOOK.md`](docs/architecture/03-PORTING-PLAYBOOK.md) | Toolchain inventory, 3-step porting workflow, & bootloop troubleshooting matrix |
+| [`docs/originos6/04-ORIGINOS6-LIVE-FIXES.md`](docs/originos6/04-ORIGINOS6-LIVE-FIXES.md) | Initial Dec 9 OriginOS 6 live bring-up analysis |
+| [`docs/originos6/05-ORIGINOS6-PROGRESS-AND-NEXT.md`](docs/originos6/05-ORIGINOS6-PROGRESS-AND-NEXT.md) | Active Dec 12 OriginOS 6 tracker (live telemetry, staged P1/P2/144Hz/sleep fixes, TODOs) |
+| [`docs/coloros-oplus/06-COLOROS-OPLUS16-17-PORT-GUIDE.md`](docs/coloros-oplus/06-COLOROS-OPLUS16-17-PORT-GUIDE.md) | Complete ColorOS 16 (`OPD2514`) & OPlus 17 engineering guide & animation analysis |
 | [`.agents/skills/pipa-rom-porter/SKILL.md`](.agents/skills/pipa-rom-porter/SKILL.md) | Interactive ROM porting & customization SOP for this workspace |

@@ -121,7 +121,7 @@ Fix: replace the vivo app with the **pipa HyperOS 3 camera** (`MiuiCamera`, same
 HALs it expects (`misys`, `campostproc`, `bgservice`, `quickcamera`).
 
 Implementation (`install_pipa_camera` / `patch_camera_launcher_shortcut` in
-`scripts/port_pipa_originos6.py`):
+`scripts/originos6/port_pipa_originos6.py`):
 
 - VivoCamera is moved out of the donor system image into `donor/_removed/VivoCamera` (only one APK can
   own the `com.android.camera` package; the move keeps the stock app recoverable, no mass trimming).
@@ -166,7 +166,7 @@ Root cause: `FtFeature.isFeatureSupport("vivo.software.sidebar")` reads the cach
 from SystemProperties (`ro.vendor.*`). On a stock OriginOS / OriginOS‑ported pipa this property is absent,
 so the check returns `0` (false) and the back‑gesture long‑press sidebar never appears.
 
-Fix: add the property in `scripts/port_pipa_originos6.py` via `set_prop()` (line ~95):
+Fix: add the property in `scripts/originos6/port_pipa_originos6.py` via `set_prop()` (line ~95):
 
 ```python
 lines = set_prop(lines, "ro.vivo.software.sidebar", "1")

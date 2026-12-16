@@ -6,7 +6,7 @@ import xml.etree.ElementTree as ET
 import zipfile
 from pathlib import Path
 
-sys.path.insert(0, r"c:\Users\Imtiaz\Desktop\Projetcs\Port Analysis Pipa\scripts")
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 import port_pipa as pp
 
 ROOT = pp.ROOT

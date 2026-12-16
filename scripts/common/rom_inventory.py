@@ -12,7 +12,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 EXTRACT_EROFS = ROOT / "tools" / "erofs" / "extract.erofs.exe"
 
 # Common Xiaomi / HyperOS safe-to-remove telemetry, ad, bloat, and optional preinstalled app folder names

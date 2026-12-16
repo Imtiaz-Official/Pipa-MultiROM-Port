@@ -26,7 +26,7 @@ import sys
 import time
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 EXTRACT_EROFS = ROOT / "tools" / "erofs" / "extract.erofs.exe"
 MKFS_EROFS = ROOT / "tools" / "erofs" / "mkfs.erofs.exe"
 

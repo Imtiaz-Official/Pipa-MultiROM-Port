@@ -103,4 +103,4 @@ When repacking modified partitions on Windows with `tools/erofs/mkfs.erofs.exe`:
 - **Mount Point & Metadata:**
   - Note: `extract.erofs.exe` automatically generates `<part>_fs_config`, `<part>_file_contexts`, and `<part>_mkfs_options` tuned for its extracted directory layout.
   - **CRITICAL:** Every newly injected file or folder (e.g., `pipa.xml`, `display_id_*.xml`, `MiuiCamera/*`, `com.android.vndk.v30.apex`) **MUST** have matching rows appended to `<part>_fs_config` (`0 0 0755` for dirs, `0 0 0644` for regular files, `0 2000 0755` for `bin/` executables) and regex-escaped rows in `<part>_file_contexts` (`u:object_r:system_file:s0`), otherwise Android SELinux labels them `unlabeled` and blocks access at boot!
-  - `scripts/port_pipa.py` automates this `fs_config` + `file_contexts` reconciliation automatically.
+  - `scripts/hyperos3/port_pipa.py` automates this `fs_config` + `file_contexts` reconciliation automatically.

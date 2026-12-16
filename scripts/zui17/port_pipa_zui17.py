@@ -11,7 +11,7 @@ import time
 import zipfile
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 TOOLS = ROOT / "tools"
 MKFS_EROFS = TOOLS / "erofs" / "mkfs.erofs.exe"
 FSCK_EROFS = TOOLS / "erofs" / "fsck.erofs.exe"
