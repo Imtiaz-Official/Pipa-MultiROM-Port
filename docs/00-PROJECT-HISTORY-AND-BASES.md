@@ -13,7 +13,7 @@ Xiaomi Pad 6 (`pipa`) shipped on **Android 11 / API 30 VINTF freeze (`target-lev
   - **AVB disabled metadata:** `vbmeta.img` and `vbmeta_system.img` patched at byte `123` (`0x7B`) to `0x03` (`flags=3`).
   - **Vendor/ODM freeze (`OS2.0.14.0.UMZCNXM` lineage):** `vendor.img`, `odm.img`.
   - **Kernel & Recovery (`hos3pad6/images/boot.img`):**
-    - `4.19.246-N0-kernel+` (`Clang 21.0.0`, `git 13290119`, `#1 SMP PREEMPT`), Boot Header v3, `34,820,096 B` kernel + `OrangeFox` recovery ramdisk.
+    - `4.19.246-N0-kernel+` (`Clang 20.0.0`, `git 13290119`, `#1 SMP PREEMPT`), Boot Header v3, `34,820,096 B` kernel + `OrangeFox` recovery ramdisk.
     - Stock host tablet kernel tested during live DSU sessions (serial `47768419`): **HyperOS `5.10.404R`** (Linux 5.10 `z_erofs` — which requires uncompressed `-b 4096` EROFS on OriginOS 6 to prevent `z_erofs_lz4_decompress -EIO (-5)` on `>4 KB` extents).
 - **External Kernel Evaluation (`OneUI 8.0` `boot_2.img` vs `CuriousNom/n0_kernel_pipa` `r2`):**
   - Compared `OneUI 8.0` port `boot_2.img` against `hos3pad6/images/boot.img`: both run `4.19.246-N0-kernel+` with identical `1,918` `IKCONFIG` entries (`PREEMPT`, `eBPF`/`BinderFS` hooks present). `hos3pad6/images/boot.img` is newer (`clang 13290119`, full `34.8 MB` encrypted recovery vs `boot_2.img`'s older `clang 13065274`, `19.9 MB` `encryptable=footer` MIUI recovery). No kernel swap is needed for `hos3pad6`, OriginOS 6, or ZUI 17; `CuriousNom/n0_kernel_pipa` `r2` is an updated KSU/4.19 option for future Linux flash builds.

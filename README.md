@@ -13,14 +13,14 @@
 
 *Three complete Android 15/16 tablet ROM ports (plus archived ColorOS 16/17 engineering guide) built on `pipa`'s untouched API-30 (`FCM Level 5`) vendor and `4.19` kernel.*
 
-[Portfolio](#rom-portfolio-overview) • [Architecture](#1-shared-treble--kernel-compatibility-architecture) • [OriginOS 6](#2-project-1--vivo-originos-6-dpd2345--android-16) • [HyperOS 3](#3-project-2--xiaomi-hyperos-3-sheng_eea--android-16) • [ZUI 17](#4-project-3--lenovo-zui-17-tb320fc_row--android-15) • [Build & Flash](#5-shared-tooling-build--flashing-guide)
+[Portfolio](#rom-portfolio-overview) • [Structure](#repository-structure) • [Architecture](#1-shared-treble--kernel-compatibility-architecture) • [OriginOS 6](#2-project-1--vivo-originos-6-dpd2345--android-16) • [HyperOS 3](#3-project-2--xiaomi-hyperos-3-sheng_eea--android-16) • [ZUI 17](#4-project-3--lenovo-zui-17-tb320fc_row--android-15) • [Build & Flash](#5-shared-tooling-build--flashing-guide) • [Docs](#6-known-caveats--documentation-index)
 
 </div>
 
 ---
 
 > [!IMPORTANT]
-> **Binary Releases & Git Repo Split:** Proprietary `hos3pad6` / `pipa` base images, donor ROM partitions/APKs, compiled `.apk`/`.jar`/`.so` binaries, TFLite/Megvii weights, and signing keystores are excluded via [`.gitignore`](.gitignore). GitHub hosts all builders, Java/Smali sources, overlays, and guides; full clean `.7z` release archives (typically `5–9 GB` each, exceeding GitHub's `2 GB` asset cap and Telegram's `4 GB` Premium cap) are packaged for **PixelDrain** (`<= 20 GB` single file) with matching SHA-256 checksums.
+> **Binary Releases & Git Repo Split:** Proprietary `hos3pad6` / `pipa` base images, donor ROM partitions/APKs, compiled `.apk`/`.jar`/`.so` binaries, TFLite/Megvii weights, and signing keystores are excluded via [`.gitignore`](.gitignore). GitHub hosts all builders, Java/Smali sources, overlays, and documentation; full flashable images and DSU packages (~`5–13 GB` per ROM, exceeding GitHub's `2 GB` release-asset cap and Telegram's `4 GB` Premium cap) must be hosted externally (e.g., PixelDrain `<= 20 GB`/file) or rebuilt locally from your own firmware dumps.
 
 ---
 
